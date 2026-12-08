@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Raubex Construction: Port Hedland Workshop and Office, 3D concept model</title>
+<style>
+:root{--bg:#ecebe6;--panel:#fbfaf7;--glass:rgba(251,250,247,.9);--fg:#231f20;--muted:#6a6663;--line:#d2cfc8;--accent:#e85d0c;--on:#fff}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 "Segoe UI",system-ui,-apple-system,Arial,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{height:100%;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:18px;padding:10px 16px;background:var(--panel);border-bottom:3px solid var(--accent)}
+.bar img{height:40px;width:auto;flex:none}
+.ttl{flex:1;min-width:0;border-left:1px solid var(--line);padding-left:18px}
+.ttl h1{margin:0;font-size:15px;font-weight:700;letter-spacing:.02em}
+.ttl p{margin:0;color:var(--muted);font-size:12.5px}
+.by{flex:none;text-align:right;font-size:12px;color:var(--muted);line-height:1.3}
+.by b{display:block;color:var(--fg);font-size:13px}
+.stage{flex:1;min-height:0;position:relative;overflow:hidden;background:#bcd3e6}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.tools{position:absolute;top:12px;left:12px;display:flex;flex-direction:column;gap:8px}
+.tgl{display:flex;background:var(--glass);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.tgl span{padding:6px 10px;color:var(--muted);font-size:12px;border-right:1px solid var(--line);min-width:74px}
+.tgl button{border:0;background:transparent;padding:6px 12px;cursor:pointer;font-size:12.5px}
+.tgl button[aria-pressed="true"]{background:var(--accent);color:var(--on)}
+.views{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 12px 10px;pointer-events:none}
+.chips{display:flex;gap:6px;max-width:100%;overflow-x:auto;padding:6px;background:var(--glass);border:1px solid var(--line);border-radius:5px;pointer-events:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;border:1px solid transparent;background:transparent;border-radius:3px;padding:7px 13px;cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.chips button:hover{border-color:var(--line)}
+.chips button[aria-pressed="true"]{background:var(--fg);color:#fff}
+.hint{font-size:11.5px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);text-align:center;max-width:900px}
+.err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;background:#3b4652}
+@media (max-width:700px){.by{display:none}.bar img{height:30px}.ttl h1{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <img id="hdrLogo" alt="Raubex Construction Australia">
+    <div class="ttl">
+      <h1>Port Hedland Workshop, Office and Washdown</h1>
+      <p>22 Loreto Circuit, Wedgefield WA 6721 &middot; 3D concept model</p>
+    </div>
+    <div class="by">Prepared by<b>Theo Group</b></div>
+  </header>
+  <div class="stage" id="stage">
+    <div class="tools">
+      <div class="tgl"><span>Roof</span><button data-roof="1" aria-pressed="true">On</button><button data-roof="0" aria-pressed="false">Off</button></div>
+      <div class="tgl"><span>Branding</span><button data-brand="1" aria-pressed="true">On</button><button data-brand="0" aria-pressed="false">Off</button></div>
+    </div>
+    <div class="views">
+      <div class="chips" id="chips"></div>
+      <div class="hint">Drag to orbit, scroll or pinch to zoom, right-drag to pan. Concept only, modelled from the Birch Group architectural set (A01 to A05) and the ACCE structural set. Colours and signage positions are suggestions. Office layout view lifts the roof.</div>
+    </div>
+    <div class="err" id="err">The 3D viewer could not load. Check the internet connection and open this file in Chrome, Edge or Safari.</div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+if(!window.THREE||!THREE.OrbitControls){document.getElementById('err').style.display='flex';return;}
+var ORANGE='#e85d0c', DARK='#2f2223';
+
+/* ---------- Raubex Construction signage artwork (drawn, so it stays sharp at any size) ---------- */
+var FONT='"Arial Black","Segoe UI Black","Helvetica Neue",Arial,sans-serif';
+function drawMark(ctx,x,y,s,dark){
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  ctx.lineWidth=.07;ctx.strokeStyle=dark;ctx.lineJoin='round';
+  var r=.09,a=.035,b=.965;
+  ctx.beginPath();ctx.moveTo(a+r,a);ctx.lineTo(b-r,a);ctx.quadraticCurveTo(b,a,b,a+r);ctx.lineTo(b,b-r);ctx.quadraticCurveTo(b,b,b-r,b);
+  ctx.lineTo(a+r,b);ctx.quadraticCurveTo(a,b,a,b-r);ctx.lineTo(a,a+r);ctx.quadraticCurveTo(a,a,a+r,a);ctx.closePath();ctx.stroke();
+  ctx.fillStyle=ORANGE;ctx.beginPath();
+  ctx.moveTo(.19,.21);ctx.lineTo(.80,.21);ctx.lineTo(.80,.52);ctx.lineTo(.63,.40);ctx.lineTo(.40,.40);ctx.lineTo(.40,.80);ctx.lineTo(.19,.80);ctx.closePath();ctx.fill();
+  ctx.fillStyle=dark;ctx.beginPath();
+  ctx.moveTo(.40,.46);ctx.lineTo(.63,.46);ctx.lineTo(.86,.80);ctx.lineTo(.69,.80);ctx.lineTo(.56,.60);ctx.lineTo(.40,.60);ctx.closePath();ctx.fill();
+  ctx.restore();
+}
+function fitText(ctx,txt,weight,size,target){ctx.font=weight+' '+size+'px '+FONT;var w=ctx.measureText(txt).width;return size*target/w;}
+function logoCanvas(H,opts){
+  opts=opts||{};var dark=opts.light?'#ffffff':DARK,pad=opts.pad==null?0:opts.pad;
+  var t=document.createElement('canvas').getContext('2d');
+  var s1=H*.50;t.font='900 '+s1+'px '+FONT;var w1=t.measureText('RAUBEX').width;
+  var s2=fitText(t,'CONSTRUCTION','900',H*.2,w1);
+  var gap=H*.2,W=Math.ceil(H+gap+w1+pad*2),c=document.createElement('canvas');c.width=W;c.height=Math.ceil(H+pad*2);
+  var ctx=c.getContext('2d');
+  if(opts.bg){ctx.fillStyle=opts.bg;ctx.fillRect(0,0,c.width,c.height);}
+  drawMark(ctx,pad,pad,H,dark);
+  ctx.fillStyle=dark;ctx.textBaseline='alphabetic';
+  var x=pad+H+gap;
+  ctx.font='900 '+s1+'px '+FONT;ctx.fillText('RAUBEX',x,pad+H*.50);
+  ctx.font='900 '+s2+'px '+FONT;ctx.fillText('CONSTRUCTION',x,pad+H*.50+s2*.98);
+  ctx.font='900 '+(H*.11)+'px '+FONT;ctx.fillText('A U S T R A L I A',x+H*.01,pad+H*.50+s2*.98+H*.17);
+  return c;
+}
+function pylonCanvas(){
+  var c=document.createElement('canvas');c.width=520;c.height=1500;var ctx=c.getContext('2d');
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,520,1500);
+  drawMark(ctx,110,70,300,DARK);
+  ctx.fillStyle=DARK;ctx.textAlign='center';
+  var s=fitText(ctx,'RAUBEX','900',100,420);ctx.font='900 '+s+'px '+FONT;ctx.fillText('RAUBEX',260,520);
+  s=fitText(ctx,'CONSTRUCTION','900',60,420);ctx.font='900 '+s+'px '+FONT;ctx.fillText('CONSTRUCTION',260,590);
+  ctx.font='900 30px '+FONT;ctx.fillText('A U S T R A L I A',260,640);
+  ctx.fillStyle='#6a6663';ctx.font='700 40px Arial,sans-serif';ctx.fillText('Port Hedland Depot',260,800);
+  ctx.fillText('22 Loreto Circuit',260,856);
+  ctx.fillStyle=ORANGE;ctx.fillRect(0,1180,520,320);
+  ctx.fillStyle='#fff';ctx.font='900 46px '+FONT;ctx.fillText('WORKSHOP',260,1300);ctx.fillText('OFFICE',260,1362);
+  return c;
+}
+document.getElementById('hdrLogo').src=logoCanvas(160,{pad:6}).toDataURL();
+
+/* ---------- scene ---------- */
+var stage=document.getElementById('stage');
+var renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;
+stage.insertBefore(renderer.domElement,stage.firstChild);
+var scene=new THREE.Scene();scene.background=new THREE.Color('#bcd3e6');
+scene.fog=new THREE.Fog('#cdd6dc',260,560);
+var camera=new THREE.PerspectiveCamera(42,1,.5,900);
+var controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=.08;controls.maxPolarAngle=Math.PI/2-.03;controls.minDistance=8;controls.maxDistance=320;
+scene.add(new THREE.HemisphereLight('#ffffff','#9a8676',.7));
+var sun=new THREE.DirectionalLight('#fff4e2',1.0);sun.position.set(-60,95,85);sun.target.position.set(-25,0,15);
+sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);
+var sc=sun.shadow.camera;sc.left=-95;sc.right=95;sc.top=70;sc.bottom=-70;sc.near=10;sc.far=320;sun.shadow.bias=-.0006;sun.shadow.normalBias=.05;
+scene.add(sun);scene.add(sun.target);
+
+var roofGroup=new THREE.Group(),brandGroup=new THREE.Group(),roofBrand=new THREE.Group();
+scene.add(roofGroup);scene.add(brandGroup);roofGroup.add(roofBrand);
+
+function tex(c,rx,ry){var t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  if(rx){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry||1);}return t;}
+function ribCanvas(base,shade,horizontal){var c=document.createElement('canvas');c.width=c.height=64;var x=c.getContext('2d');
+  x.fillStyle=base;x.fillRect(0,0,64,64);x.fillStyle=shade;
+  if(horizontal){x.fillRect(0,0,64,10);x.fillRect(0,32,64,10);}else{x.fillRect(0,0,10,64);x.fillRect(32,0,10,64);}return c;}
+function M(color,o){o=o||{};o.color=new THREE.Color(color).convertSRGBToLinear();if(o.roughness==null)o.roughness=.85;return new THREE.MeshStandardMaterial(o);}
+function clad(base,shade,len,horizontal){var t=tex(ribCanvas(base,shade,horizontal),horizontal?1:Math.max(1,len/.4),horizontal?Math.max(1,len/.4):1);
+  return new THREE.MeshStandardMaterial({map:t,roughness:.6,metalness:.15});}
+function B(x0,x1,y0,y1,z0,z1,mat,parent,noShadow){
+  var m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),mat);m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);
+  if(!noShadow){m.castShadow=true;}m.receiveShadow=true;(parent||scene).add(m);return m;}
+function quad(a,b,c,d,mat,parent,shadow){
+  var g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute([].concat(a,b,c,d),3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));
+  g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();
+  var m=new THREE.Mesh(g,mat);if(shadow){m.castShadow=true;m.receiveShadow=true;}(parent||scene).add(m);return m;}
+
+var WALL='#6f7376',WALL_S='#5f6366',ROOF='#e6e4d8',ROOF_S='#d2d0c3';
+var mConc=M('#c9c6bd'),mConcPanel=M('#d6d3ca'),mJoint=M('#8f8c84'),mSlab=M('#b9b6ad'),mSteel=M('#39424c',{metalness:.3,roughness:.6});
+var mCap=M('#2f3337',{metalness:.3,roughness:.5}),mGlass=M('#27445a',{roughness:.15,metalness:.5}),mFrame=M('#1f2224');
+var mDoor=clad('#d9dbdc','#c2c5c7',5,true),mYellow=M('#f2c100'),mOrange=M(ORANGE,{roughness:.6}),mWhite=M('#f7f6f2',{roughness:.6});
+var mPA=M('#3a3f44');
+
+/* ---------- ground ---------- */
+var g0=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),M('#a8643f',{roughness:1}));g0.rotation.x=-Math.PI/2;g0.position.y=-.06;g0.receiveShadow=true;scene.add(g0);
+B(-104,37.84,-.05,0,0,74,M('#4a4b4d',{roughness:.95}),scene,true);            // hot mix yard (by others)
+B(-3.3,28.95,0,.03,17.3,22.6,mSlab,scene,true);                               // front apron
+B(-3.3,-.2,0,.03,.18,17.3,mSlab,scene,true);                                    // side apron
+B(28.95,37.84,-.02,.02,34.35,40.5,M('#6f7d4a',{roughness:1}),scene,true);     // garden bed and swale
+[[30.5,36],[33,38.5],[35.6,36.4],[36.6,39.2],[31.6,39.4]].forEach(function(p){var s=new THREE.Mesh(new THREE.SphereGeometry(.7,10,8),M('#56703a',{roughness:1}));s.position.set(p[0],.5,p[1]);s.scale.y=.75;s.castShadow=true;scene.add(s);});
+var mLine=M('#e9e7df');for(var i=0;i<=11;i++){B(32.3,37.6,0,.012,42+i*2.75-.05,42+i*2.75+.05,mLine,scene,true);} // car bays on A01
+// boundary fence, grid 1 line
+var mMesh=new THREE.MeshStandardMaterial({color:'#8d9499',transparent:true,opacity:.28,side:THREE.DoubleSide,roughness:.6});
+quad([-104,0,-.3],[-.2,0,-.3],[-.2,2.1,-.3],[-104,2.1,-.3],mMesh);
+for(var fx=-104;fx<-.5;fx+=4){B(fx-.03,fx+.03,0,2.15,-.33,-.27,mSteel,scene,true);}
+
+/* ---------- workshop (grids A to E, 1 to 4) ---------- */
+var X0=-.2,X1=28.95,Z1=17.3,HT=8.0;
+B(X0,X1,0,.05,0,Z1,mSlab,scene,true);
+// tilt panels: grid 1 boundary and grid E
+B(-3.3,X1,0,HT,0,.18,mConcPanel);B(28.77,X1,0,HT,.18,22.85,mConcPanel);
+for(var j=0;j<28.8;j+=3.6){B(j-.015,j+.015,0,HT,-.004,.184,mJoint,scene,true);}
+for(j=3.45;j<22;j+=3.45){B(28.766,X1+.004,0,HT,j-.015,j+.015,mJoint,scene,true);}
+// grid A side wall, Trimdek, door D01
+var mSide=clad(WALL,WALL_S,17.3);
+B(X0,0,2.2,HT,.18,Z1,mSide);B(X0,0,0,2.2,.18,6.6,mSide);B(X0,0,0,2.2,7.6,Z1,mSide);B(X0+.03,-.02,0,2.2,6.6,7.6,mPA);
+// grid 4 front wall with three 6.0 x 5.0 roller shutters and door D20
+var mFront=clad(WALL,WALL_S,29),doors=[[.6,6.6],[7.8,13.8],[15,21]];
+B(X0,X1,5,HT,17.1,Z1,mFront);
+B(X0,.6,0,5,17.1,Z1,mFront);B(6.6,7.8,0,5,17.1,Z1,mFront);B(13.8,15,0,5,17.1,Z1,mFront);
+B(21,22.3,0,5,17.1,Z1,mFront);B(23.3,X1,0,5,17.1,Z1,mFront);B(22.3,23.3,2.2,5,17.1,Z1,mFront);B(22.3,23.3,0,2.2,17.15,17.27,mPA);
+doors.forEach(function(d,k){B(d[0],d[1],k===1?3.2:0,5,17.14,17.24,mDoor);B(d[0]-.08,d[0],0,5,17.08,17.32,mFrame);B(d[1],d[1]+.08,0,5,17.08,17.32,mFrame);});
+// parapet capping
+B(-3.34,X1+.04,HT,HT+.06,-.04,.22,mCap);B(X0-.04,X1+.04,HT,HT+.06,17.06,Z1+.04,mCap);B(X0-.04,.04,HT,HT+.06,0,Z1,mCap);B(28.73,X1+.04,HT,HT+.06,0,22.89,mCap);
+// roof: 2 degree fall from grid 1 to grid 4
+function yr(z){return 7.55-.6*(z-.18)/16.92;}
+var mRoof=clad(ROOF,ROOF_S,28.8);mRoof.side=THREE.DoubleSide;
+quad([0,yr(17.1),17.1],[28.77,yr(17.1),17.1],[28.77,yr(.18),.18],[0,yr(.18),.18],mRoof,roofGroup,true);
+// steel inside: columns, rafters, crane runways and the 10 t crane (by others)
+[0.3,7.2,14.4,21.6,28.5].forEach(function(x){B(x-.1,x+.1,0,7.2,.35,.76,mSteel);B(x-.1,x+.1,0,6.7,16.5,16.9,mSteel);
+  var r=B(x-.09,x+.09,0,.4,0,16.6,mSteel);r.position.set(x,7.02,8.6);r.rotation.x=Math.atan(.6/16.92);});
+B(.2,28.6,5.9,6.3,.95,1.2,mSteel);B(.2,28.6,5.9,6.3,16.05,16.3,mSteel);
+B(10,10.5,6.3,7.0,.9,16.35,mYellow);B(10.9,11.4,6.3,7.0,.9,16.35,mYellow);B(10.1,11.3,5.7,6.3,8,9,mYellow);
+// canopy over the front apron, cantilever beams, orange fascia
+var mCan=clad(ROOF,ROOF_S,32);
+B(-3.3,28.77,6.42,6.5,17.3,22.6,mCan,roofGroup);
+[0,7.2,14.4,21.6,28.6].forEach(function(x){B(x-.1,x+.1,6.1,6.42,17.3,22.5,mSteel);});
+B(-3.3,28.77,6.3,6.62,22.6,22.68,mOrange);B(-3.38,-3.3,6.3,6.62,17.3,22.68,mOrange);
+// bin store screen, 2.4 high
+var mScr=clad(WALL,WALL_S,5);B(-3.3,-3.2,0,2.4,17.3,21.2,mScr);B(-3.3,-.2,0,2.4,21.1,21.2,mScr);
+// bollards at the roller doors
+[.25,6.95,7.45,14.15,14.65,21.35,21.9,23.7].forEach(function(x){var b=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,1.2,12),mYellow);b.position.set(x,.6,17.75);b.castShadow=true;scene.add(b);});
+
+/* ---------- office wing (grids E to F), layout from A02 ---------- */
+var OX=28.95,FX=37.84,OH=5.0,OR=4.7,ZN=3.05,ZC=22.85,ZS=28.9,ZE=34.35,XA=31.9,XB=33.95;
+function U(u){return OX+u;}
+var mOff=clad(WALL,WALL_S,9),mOffL=clad(WALL,WALL_S,20);
+// grid F fire rated boundary panels, 5.2 high, running past the building to the end of the swale
+B(FX,FX+.16,0,5.2,0,37.3,mConcPanel);
+for(j=4.68;j<37;j+=4.68){B(FX-.004,FX+.164,0,5.2,j-.015,j+.015,mJoint,scene,true);}
+B(FX-.04,FX+.2,5.2,5.26,-.04,37.34,mCap);
+B(OX,FX,0,.05,0,ZE,mSlab,scene,true);
+function wallZ(x0,x1,z,openings,h){var H=h||OH,cur=x0;openings=openings||[];openings.sort(function(a,b){return a[0]-b[0];});
+  openings.forEach(function(o){if(o[0]>cur)B(cur,o[0],0,H,z-.08,z+.08,mOff);B(o[0],o[1],0,o[2],z-.08,z+.08,mOff);B(o[0],o[1],o[3],H,z-.08,z+.08,mOff);
+    B(o[0],o[1],o[2],o[3],z-.03,z+.03,o[4]==='d'?mPA:mGlass);cur=o[1];});
+  if(cur<x1)B(cur,x1,0,H,z-.08,z+.08,mOff);}
+function wallX(z0,z1,x,openings,h){var H=h||OH,cur=z0;openings=openings||[];openings.sort(function(a,b){return a[0]-b[0];});
+  openings.forEach(function(o){if(o[0]>cur)B(x-.08,x+.08,0,H,cur,o[0],mOffL);B(x-.08,x+.08,0,o[2],o[0],o[1],mOffL);B(x-.08,x+.08,o[3],H,o[0],o[1],mOffL);
+    B(x-.03,x+.03,o[2],o[3],o[0],o[1],o[4]==='d'?mPA:mGlass);cur=o[1];});
+  if(cur<z1)B(x-.08,x+.08,0,H,cur,z1,mOffL);}
+// courtyard wall: W1, double door D02, W3
+wallZ(OX,FX,ZN,[[U(.9),U(2.7),.9,2.4,'w'],[U(3.55),U(5.35),0,2.4,'g'],[U(6.2),U(8.0),.9,2.4,'w']]);
+// verandah side: W4 and D03 (waiting), W5 and W6 (the Hub), D04 and D05 (passage)
+wallZ(OX,XA,ZC,[[U(.45),U(1.45),.9,2.4,'w'],[U(1.6),U(2.5),0,2.4,'g']]);
+wallX(ZC,ZS,XA,[[24.2,26.0,.9,2.4,'w'],[26.6,28.4,.9,2.4,'w']]);
+wallZ(XA,XB,ZS,[[32.3,33.2,0,2.2,'g']]);
+wallX(ZS,ZE,XB,[[32.9,33.8,0,2.2,'g']]);
+wallZ(XB,FX,ZE,[]);
+// high level windows W7 to W10 above the verandah roof
+B(U(.4),U(2.6),3.35,3.9,ZC+.08,ZC+.1,mGlass,scene,true);B(XA+.08,XA+.1,3.35,3.9,24.4,28.2,mGlass,scene,true);
+B(32.2,33.7,3.35,3.9,ZS+.08,ZS+.1,mGlass,scene,true);B(34.6,37.2,3.35,3.9,ZE+.08,ZE+.1,mGlass,scene,true);
+// office roof with parapet capping
+var mORoof=clad(ROOF,ROOF_S,9);
+B(OX,FX,OR,OR+.08,ZN,ZC,mORoof,roofGroup);B(XA,FX,OR,OR+.08,ZC,ZS,mORoof,roofGroup);B(XB,FX,OR,OR+.08,ZS,ZE,mORoof,roofGroup);
+[[OX,FX,ZN-.1,ZN+.1],[OX,XA,ZC-.1,ZC+.1],[XA-.1,XA+.1,ZC,ZS],[XA,XB,ZS-.1,ZS+.1],[XB-.1,XB+.1,ZS,ZE],[XB,FX,ZE-.1,ZE+.1]].forEach(function(c){B(c[0],c[1],OH,OH+.06,c[2],c[3],mCap);});
+// verandah: slab, skillion roof and SHS posts
+B(OX,XA,.05,.07,ZC,ZS,mSlab,scene,true);B(OX,XB,.05,.07,ZS,ZE,mSlab,scene,true);
+var mVer=clad(ROOF,ROOF_S,6);
+B(28.3,XA,2.9,2.98,ZC,ZS,mVer,roofGroup);B(28.3,XB,2.9,2.98,ZS,ZE+.6,mVer,roofGroup);
+B(28.22,28.3,2.82,3.02,ZC,ZE+.68,mOrange,roofGroup);B(28.3,XB,2.82,3.02,ZE+.6,ZE+.68,mOrange,roofGroup);
+[24.2,27.0,29.75,32.5,34.8].forEach(function(z){B(28.45,28.55,0,2.9,z-.05,z+.05,mSteel);});B(33.8,33.9,0,2.9,34.8,34.9,mSteel);
+// courtyard garrison fence
+for(var cx=OX;cx<=FX;cx+=.15){B(cx-.012,cx+.012,0,1.8,.06,.085,mFrame,scene,true);}
+B(OX,FX,1.6,1.65,.05,.1,mFrame,scene,true);B(OX,FX,.15,.2,.05,.1,mFrame,scene,true);
+
+/* ----- internal layout: floors by finish, stud partitions 2.7 high, fixtures, room names ----- */
+var mTile=M('#dcd9cf'),mVinyl=M('#b7c5c9'),mCarpet=M('#4f6069'),mPart=M('#f1eee6'),mJoin=M('#b08a5e'),mFix=M('#fbfbf8',{roughness:.4});
+function fl(u0,u1,z0,z1,m){B(U(u0),U(u1),.05,.065,z0,z1,m,scene,true);}
+fl(0,8.89,ZN,10.0,mTile);                                            // office
+fl(0,2.9,10.1,12.05,mVinyl);fl(3.0,4.5,10.1,16.5,mTile);fl(0,3.0,12.15,13.4,mTile); // store, passages
+fl(4.6,8.89,10.1,12.5,mTile);fl(4.6,8.89,12.6,15.0,mTile);          // female, male
+fl(0,2.3,13.5,16.5,mVinyl);fl(2.4,3.0,13.5,16.5,mTile);              // first aid, MSWB and hose reel
+fl(0,4.5,16.6,ZC,mTile);fl(4.6,8.89,15.1,21.1,mCarpet);             // reception and waiting, meeting
+fl(4.6,8.89,21.2,ZC,mVinyl);fl(3.0,8.89,ZC,28.85,mVinyl);           // the Hub
+fl(5.05,6.65,28.95,ZE,mTile);fl(6.75,8.89,28.95,31.6,mTile);fl(6.75,8.89,31.7,ZE,mTile); // passage, UATs
+var PH=2.7;
+function pz(u0,u1,z,h){B(U(u0),U(u1),.05,h||PH,z-.05,z+.05,mPart);}
+function px(z0,z1,u,h){B(U(u)-.05,U(u)+.05,.05,h||PH,z0,z1,mPart);}
+pz(0,1.0,10.05);pz(1.9,3.3,10.05);pz(4.2,8.89,10.05);               // office south wall, doors D06 and D07
+px(10.1,12.1,2.95);pz(0,2.95,12.1);                                  // store
+px(10.1,10.4,4.55);px(11.2,13.9,4.55);px(14.7,15.4,4.55);px(16.3,21.9,4.55);px(22.7,ZC,4.55); // passage wall, doors D08, D13, D15, D16
+pz(4.6,8.89,12.55);pz(4.6,8.89,15.05);                               // female / male / meeting
+px(10.1,11.6,7.7,2.0);px(13.5,15.0,7.7,2.0);pz(7.7,8.89,11.6,2.0);pz(7.7,8.89,13.5,2.0); // ambulant cubicles
+pz(0,1.2,13.45);pz(2.1,3.25,13.45);px(13.45,16.55,2.35);px(13.45,15.6,3.25);pz(0,3.25,16.55); // first aid, MSWB, hose reel
+pz(4.6,8.89,21.15);                                                  // meeting / Hub
+pz(5.0,5.3,28.9);pz(6.2,8.89,28.9);                                  // Hub / passage, door D17
+px(28.95,29.3,6.7);px(30.2,32.9,6.7);px(33.8,ZE,6.7);pz(6.7,8.89,31.65); // UATs, doors D18 and D19
+// fixtures shown on the plan
+B(U(.6),U(3.2),.05,1.1,17.7,18.4,mJoin);B(U(.1),U(.7),.05,.9,16.7,17.7,mJoin);            // reception desk and cupboards
+B(U(4.65),U(5.35),.05,1.85,21.25,21.95,mFix);B(U(5.4),U(8.8),.05,.95,21.25,21.85,mJoin);   // fridge and Hub sink bench
+B(U(6.0),U(8.8),.05,.95,23.5,24.1,mJoin);                                                   // Hub island bench
+B(U(1.5),U(2.3),.05,.95,15.9,16.45,mJoin);                                                  // first aid sink bench
+[[8.3,10.6],[8.3,14.5],[8.4,30.9],[8.4,32.4]].forEach(function(w){B(U(w[0])-.2,U(w[0])+.2,.05,.48,w[1]-.3,w[1]+.3,mFix);});
+[[6.9,12.3],[6.9,12.85],[8.5,29.3],[8.5,34.0]].forEach(function(w){B(U(w[0])-.25,U(w[0])+.25,.75,.9,w[1]-.2,w[1]+.2,mFix);});
+// room names on the floor, read from the yard side
+function label(t,sub,u,zc,w){var c=document.createElement('canvas');c.width=1024;c.height=sub?360:230;var x=c.getContext('2d');
+  x.textAlign='center';x.fillStyle='#1f1b1c';x.font='900 150px Arial,sans-serif';
+  var tw=x.measureText(t).width;if(tw>980){x.font='900 '+Math.floor(150*980/tw)+'px Arial,sans-serif';}
+  x.fillText(t,512,160);if(sub){x.fillStyle='#4d4a48';x.font='700 84px Arial,sans-serif';x.fillText(sub,512,300);}
+  var m=new THREE.MeshBasicMaterial({map:tex(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
+  var h=w*c.height/c.width,xc=U(u),y=.09;
+  quad([xc-h/2,y,zc-w/2],[xc-h/2,y,zc+w/2],[xc+h/2,y,zc+w/2],[xc+h/2,y,zc-w/2],m);}
+label('OFFICE','6.9 x 8.9 m, floor tiles',4.45,6.5,4.4);
+label('COURTYARD','',4.45,1.5,2.6);
+label('STORE','vinyl',1.45,11.1,1.5);label('FEMALE','',6.1,11.3,1.6);label('MALE','',6.1,13.8,1.3);
+label('FIRST AID','vinyl',1.15,15.0,1.7);label('PASSAGE','',3.75,12.8,1.2);
+label('RECEPTION','floor tiles',3.0,20.2,2.8);label('WAITING','',1.0,21.7,1.6);
+label('MEETING','6.0 x 4.2 m, carpet',6.75,18.1,3.4);
+label('THE HUB','7.65 x 5.8 m, vinyl',5.9,26.2,3.6);
+label('PASSAGE','',5.85,31.6,1.3);label('UAT','',7.8,30.4,.8);label('UAT','',7.8,33.1,.8);
+
+/* ---------- washdown building (grids G to J, 5 to 7) ---------- */
+var WX=-91.8,WZ=3.4,WL=14.7,WD=12.4;
+B(WX,WX+WL,0,.06,WZ,WZ+WD,mSlab,scene,true);
+function wy(z){return 5.8+1.0*(z-WZ)/WD;}
+[.35,7.35,14.35].forEach(function(dx){var x=WX+dx;B(x-.1,x+.1,0,5.8,WZ+.1,WZ+.5,mSteel);B(x-.1,x+.1,0,6.8,WZ+WD-.5,WZ+WD-.1,mSteel);
+  var r=B(x-.09,x+.09,0,.4,0,WD+.1,mSteel);r.position.set(x,6.12,WZ+WD/2);r.rotation.x=-Math.atan(1/WD);});
+var mWRoof=clad(ROOF,ROOF_S,WL);mWRoof.side=THREE.DoubleSide;
+quad([WX-.3,wy(WZ+WD+.4)+.4,WZ+WD+.4],[WX+WL+.3,wy(WZ+WD+.4)+.4,WZ+WD+.4],[WX+WL+.3,wy(WZ-.4)+.4,WZ-.4],[WX-.3,wy(WZ-.4)+.4,WZ-.4],mWRoof,roofGroup,true);
+var mWWall=clad(WALL,WALL_S,WL);
+B(WX,WX+WL,.3,5.9,WZ,WZ+.08,mWWall);B(WX,WX+WL,.3,6.9,WZ+WD-.08,WZ+WD,mWWall);
+B(WX+.4,WX+WL-.4,0,1.5,WZ+8.3,WZ+8.38,mWWall);                                 // 1.5 m low wall to the equipment area
+
+/* ---------- scale figures and a light vehicle ---------- */
+function person(x,z,col){var b=new THREE.Mesh(new THREE.CylinderGeometry(.21,.17,.66,10),M(col));b.position.set(x,1.14,z);b.castShadow=true;scene.add(b);
+  var l=new THREE.Mesh(new THREE.CylinderGeometry(.15,.12,.82,10),M('#27313d'));l.position.set(x,.41,z);l.castShadow=true;scene.add(l);
+  var h=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),M('#e0b99a'));h.position.set(x,1.62,z);scene.add(h);
+  var hat=new THREE.Mesh(new THREE.SphereGeometry(.15,10,6,0,Math.PI*2,0,Math.PI/2),mWhite);hat.position.set(x,1.66,z);scene.add(hat);}
+person(25.6,25.4,ORANGE);person(26.3,25.9,'#e8d400');person(10.5,20.4,ORANGE);
+B(4.6,6.4,.35,1.0,25,30.2,mWhite);B(4.7,6.3,1.0,1.75,26.6,28.6,mWhite);B(4.72,6.28,1.05,1.7,26.55,28.65,mGlass);
+[[4.6,25.9],[6.4,25.9],[4.6,29.3],[6.4,29.3]].forEach(function(p){var w=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.25,14),mFrame);w.rotation.z=Math.PI/2;w.position.set(p[0],.38,p[1]);scene.add(w);});
+
+/* ---------- Raubex Construction branding ---------- */
+var LC=logoCanvas(420),ASP=LC.width/LC.height;
+var logoT=tex(LC),logoW=tex(logoCanvas(420,{light:true}));
+function decalMat(t){return new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});}
+var mLogo=decalMat(logoT),mLogoW=decalMat(logoW);
+// sign board facing +z / -z / +x / -x with a white panel and dark frame
+function board(dir,c,w,parent){var h=w/ASP,pw=w*1.08,ph=h*1.3,p=parent||brandGroup,x=c[0],y=c[1],z=c[2],e=.03;
+  if(dir==='+z'){B(x-pw/2-.06,x+pw/2+.06,y-ph/2-.06,y+ph/2+.06,z,z+.05,mFrame,p);B(x-pw/2,x+pw/2,y-ph/2,y+ph/2,z+.05,z+.07,mWhite,p,true);
+    quad([x-w/2,y-h/2,z+.07+e],[x+w/2,y-h/2,z+.07+e],[x+w/2,y+h/2,z+.07+e],[x-w/2,y+h/2,z+.07+e],mLogo,p);}
+  if(dir==='-z'){B(x-pw/2-.06,x+pw/2+.06,y-ph/2-.06,y+ph/2+.06,z-.05,z,mFrame,p);B(x-pw/2,x+pw/2,y-ph/2,y+ph/2,z-.07,z-.05,mWhite,p,true);
+    quad([x+w/2,y-h/2,z-.07-e],[x-w/2,y-h/2,z-.07-e],[x-w/2,y+h/2,z-.07-e],[x+w/2,y+h/2,z-.07-e],mLogo,p);}
+  if(dir==='-x'){B(x-.05,x,y-ph/2-.06,y+ph/2+.06,z-pw/2-.06,z+pw/2+.06,mFrame,p);B(x-.07,x-.05,y-ph/2,y+ph/2,z-pw/2,z+pw/2,mWhite,p,true);
+    quad([x-.07-e,y-h/2,z-w/2],[x-.07-e,y-h/2,z+w/2],[x-.07-e,y+h/2,z+w/2],[x-.07-e,y+h/2,z-w/2],mLogo,p);}
+  if(dir==='+x'){B(x,x+.05,y-ph/2-.06,y+ph/2+.06,z-pw/2-.06,z+pw/2+.06,mFrame,p);B(x+.05,x+.07,y-ph/2,y+ph/2,z-pw/2,z+pw/2,mWhite,p,true);
+    quad([x+.07+e,y-h/2,z+w/2],[x+.07+e,y-h/2,z-w/2],[x+.07+e,y+h/2,z-w/2],[x+.07+e,y+h/2,z+w/2],mLogo,p);}}
+// 1. workshop roof, read from the Loreto Circuit side and from the air
+(function(){var w=23,h=w/ASP,zc=8.6,xa=14.4-w/2,xb=14.4+w/2,za=zc+h/2,zb=zc-h/2;
+  quad([xa,yr(za)+.05,za],[xb,yr(za)+.05,za],[xb,yr(zb)+.05,zb],[xa,yr(zb)+.05,zb],mLogo,roofBrand);})();
+// 2. washdown roof
+(function(){var w=11.5,h=w/ASP,zc=WZ+WD/2,xc=WX+WL/2,za=zc+h/2,zb=zc-h/2;
+  quad([xc-w/2,wy(za)+.45,za],[xc+w/2,wy(za)+.45,za],[xc+w/2,wy(zb)+.45,zb],[xc-w/2,wy(zb)+.45,zb],mLogo,roofBrand);})();
+// 3. fascia sign on the canopy, above the middle roller door
+board('+z',[10.8,7.15,22.68],9.5);
+// 4. grid A side wall, facing the yard and the washdown
+board('-x',[X0,5.4,8.7],11);
+// 5. grid E wall above the office roof, facing east
+board('+x',[X1,6.55,10.2],7.5);
+// 6. reception entry and the office end wall
+board('-x',[28.77,3.4,20.1],4.2);
+board('+z',[35.9,2.2,ZE+.08],3.4);
+// 7. washdown wall facing the yard
+board('+z',[WX+WL/2,4.6,WZ+WD],8);
+// 8. pylon sign at the car park entry (position to be confirmed)
+(function(){var px=27.2,pz=44,pt=tex(pylonCanvas()),pm=new THREE.MeshBasicMaterial({map:pt});
+  B(px-.95,px+.95,0,5.4,pz-.16,pz+.16,mFrame,brandGroup);
+  quad([px-.9,.05,pz+.165],[px+.9,.05,pz+.165],[px+.9,5.35,pz+.165],[px-.9,5.35,pz+.165],pm,brandGroup);
+  quad([px+.9,.05,pz-.165],[px-.9,.05,pz-.165],[px-.9,5.35,pz-.165],[px+.9,5.35,pz-.165],pm,brandGroup);})();
+// 9. orange stripe on the roller doors
+doors.forEach(function(d,k){B(d[0],d[1],k===1?3.2:1.0,k===1?3.5:1.3,17.24,17.255,mOrange,brandGroup,true);});
+
+/* ---------- views ---------- */
+var VIEWS={
+  overview:{label:'Overview',pos:[-14,24,64],tgt:[15,3,17]},
+  front:{label:'Front',pos:[9,7.5,58],tgt:[15,4,17]},
+  roof:{label:'Roof',pos:[14.4,66,36],tgt:[16,0,14]},
+  office:{label:'Office',pos:[9,6,49],tgt:[32,2.4,27]},
+  plan:{label:'Office layout',pos:[33.1,28.5,18.9],tgt:[33.5,0,18.9],roof:false},
+  side:{label:'Yard side',pos:[-36,9,26],tgt:[2,4,10]},
+  east:{label:'East',pos:[66,24,2],tgt:[30,3,14]},
+  wash:{label:'Washdown',pos:[-66,11,42],tgt:[-84.4,3,9.6]},
+  site:{label:'Whole site',pos:[-34,78,118],tgt:[-28,0,16]}
+};
+var chips=document.getElementById('chips'),anim=null,cur='overview',VIEWS_ROOF_AUTO=true;
+function setView(k,instant){var v=VIEWS[k];cur=k;if(v.roof===false)setRoof(false);else if(VIEWS_ROOF_AUTO)setRoof(true);
+  [].forEach.call(chips.children,function(b){b.setAttribute('aria-pressed',b.dataset.v===k?'true':'false');});
+  var p=new THREE.Vector3().fromArray(v.pos),t=new THREE.Vector3().fromArray(v.tgt);
+  if(instant){camera.position.copy(p);controls.target.copy(t);controls.update();anim=null;return;}
+  anim={p0:camera.position.clone(),t0:controls.target.clone(),p1:p,t1:t,s:performance.now()};}
+Object.keys(VIEWS).forEach(function(k){var b=document.createElement('button');b.textContent=VIEWS[k].label;b.dataset.v=k;b.setAttribute('aria-pressed','false');
+  b.onclick=function(){setView(k);};chips.appendChild(b);});
+function toggle(attr,fn){[].forEach.call(document.querySelectorAll('['+attr+']'),function(b){b.onclick=function(){var on=b.getAttribute(attr)==='1';fn(on);
+  [].forEach.call(document.querySelectorAll('['+attr+']'),function(o){o.setAttribute('aria-pressed',o===b?'true':'false');});};});}
+function setRoof(on){roofGroup.visible=on;[].forEach.call(document.querySelectorAll('[data-roof]'),function(o){o.setAttribute('aria-pressed',(o.getAttribute('data-roof')==='1')===on?'true':'false');});}
+toggle('data-roof',function(on){roofGroup.visible=on;});
+toggle('data-brand',function(on){brandGroup.visible=on;roofBrand.visible=on;});
+controls.addEventListener('start',function(){anim=null;});
+
+function resize(){var w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+window.addEventListener('resize',resize);resize();setView('overview',true);
+function tick(){requestAnimationFrame(tick);
+  if(anim){var u=Math.min(1,(performance.now()-anim.s)/900);u=u*u*(3-2*u);camera.position.lerpVectors(anim.p0,anim.p1,u);controls.target.lerpVectors(anim.t0,anim.t1,u);if(u>=1)anim=null;}
+  controls.update();renderer.render(scene,camera);}
+tick();
+// still capture for renders: window.capture('front', 2400, 1350)
+window.capture=function(k,w,h){var v=VIEWS[k],pr=renderer.getPixelRatio();setRoof(v.roof!==false);renderer.setPixelRatio(1);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  camera.position.fromArray(v.pos);controls.target.fromArray(v.tgt);controls.update();renderer.render(scene,camera);
+  var url=renderer.domElement.toDataURL('image/jpeg',.92);renderer.setPixelRatio(pr);resize();setView(cur,true);return url;};
+window.modelReady=true;
+})();
+</script>
+</body>
+</html>
